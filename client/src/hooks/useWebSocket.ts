@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
-import { useChatStore } from '../store/chat';
+import { useEffect } from "react";
+import { useChatStore } from "../store/chat";
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080';
+const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8080";
 
 export const useWebSocket = () => {
-  const { setWebSocket, setConnected, addMessage } = useChatStore();
+  const { setWebSocket, setConnected, addMessage, updateTyping } =
+    useChatStore();
 
   useEffect(() => {
     const ws = new WebSocket(WS_URL);
@@ -16,10 +17,17 @@ export const useWebSocket = () => {
 
     ws.onmessage = (event) => {
       try {
-        const message = JSON.parse(event.data);
-        addMessage(message);
+        const data = JSON.parse(event.data);
+        if (data.type === "typing") {
+          updateTyping(data.user, data.isTyping);
+          if (data.isTyping) {
+            setTimeout(() => updateTyping(data.user, false), 3000);
+          }
+        } else {
+          addMessage(data);
+        }
       } catch (error) {
-        console.error('Error parsing message:', error);
+        console.error("Error parsing message:", error);
       }
     };
 
@@ -29,12 +37,12 @@ export const useWebSocket = () => {
     };
 
     ws.onerror = (error) => {
-      console.error('WebSocket error:', error);
+      console.error("WebSocket error:", error);
       setConnected(false);
     };
 
     return () => {
       ws.close();
     };
-  }, [setWebSocket, setConnected, addMessage]);
+  }, [setWebSocket, setConnected, addMessage, updateTyping]);
 };
