@@ -30,6 +30,8 @@ interface ChatState {
   sendTyping: (isTyping: boolean) => void;
   updateTyping: (user: string, isTyping: boolean) => void;
   logout: () => void;
+  connectedUsers: string[];
+  setConnectedUsers: (users: string[]) => void;
 }
 
 const loadMessages = (): Message[] => {
@@ -53,6 +55,9 @@ export const useChatStore = create<ChatState>()(
       isOnline: true,
       typingUsers: [],
       ws: null,
+      connectedUsers: [],
+
+      setConnectedUsers: (users) => set({ connectedUsers: users }),
 
       addMessage: (message) => {
         set((state) => {
