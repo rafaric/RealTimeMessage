@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { LogOut, Send, Users, Wifi, WifiOff } from "lucide-react";
+import { LogOut, Moon, Send, Sun, Users, Wifi, WifiOff } from "lucide-react";
 import { useChatStore } from "../store/chat";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { TypingIndicator } from "./TypingIndicator";
 import UserList from "./UserList";
+import { useTheme } from "@/hooks/useTheme";
 
 export const Chat = () => {
   const [inputValue, setInputValue] = useState("");
@@ -25,6 +26,7 @@ export const Chat = () => {
     sendTyping,
     connectedUsers,
   } = useChatStore();
+  const { isDark, toggleTheme } = useTheme();
 
   useWebSocket();
 
@@ -34,7 +36,7 @@ export const Chat = () => {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, typingUsers]);
 
   const handleSend = () => {
     if (inputValue.trim()) {
@@ -69,34 +71,78 @@ export const Chat = () => {
   const otherTypingUsers = typingUsers.filter((u) => u !== user);
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div
+      className={`flex h-screen ${
+        isDark
+          ? "bg-gradient-to-br from-gray-900 to-gray-800"
+          : "bg-gradient-to-br from-blue-50 to-indigo-100"
+      }`}
+    >
       {/* Panel Lateral de usuarios */}
-      <div className="w-64 bg-white border-r shadow">
+      <div
+        className={`w-64 border-r shadow ${
+          isDark
+            ? "bg-gradient-to-br from-gray-900 to-gray-800"
+            : "bg-gradient-to-br from-blue-50 to-indigo-100"
+        }`}
+      >
         {/* Lista de Usuarios */}
         <UserList users={connectedUsers} currentUser={user} />
       </div>
-      <div className="flex-1 flex flex-col">
+      <div
+        className={`flex-1 flex flex-col ${
+          isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+        }`}
+      >
         {/* Header */}
-        <div className="bg-white shadow-sm border-b p-4">
+        <div
+          className={`shadow-sm border-b p-4 ${
+            isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}
+        >
           <div className="flex items-center justify-between max-w-4xl mx-auto">
-            <h1 className="text-2xl font-bold text-gray-800">
+            <h1
+              className={`text-2xl font-bold ${
+                isDark ? "text-white" : "text-gray-800"
+              }`}
+            >
               💬 RealTime Chat
             </h1>
             <div className="flex items-center flex-1 justify-end gap-2">
               <div
                 className={`w-3 h-3 rounded-full ${isConnected && isOnline ? "bg-green-500" : "bg-red-500"}`}
               />
-              <span className="text-sm text-gray-600">
+              <span
+                className={`text-sm ${
+                  isDark ? "text-gray-300" : "text-gray-600"
+                }`}
+              >
                 {isConnected && isOnline ? "Conectado" : "Desconectado"}
               </span>
-              <Users className="w-4 h-4 text-gray-500" />
+              <Users
+                className={`size-4 ${
+                  isDark ? "text-gray-400" : "text-gray-500"
+                }`}
+              />
             </div>
             <div className="flex items-center gap-2 px-2 ">
               <Button
                 variant="ghost"
                 size="sm"
+                onClick={toggleTheme}
+                className="flex items-center gap-2 text-white hover:text-black"
+              >
+                {isDark ? (
+                  <Sun className="size-4" />
+                ) : (
+                  <Moon className="size-4" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={toggleOnline}
-                className="flex items-center gap-2 text-white hover:bg-amber-100"
+                className="flex items-center gap-2 text-white hover:bg-amber-100 hover:text-black"
               >
                 {isOnline ? (
                   <Wifi className="size-4" />
@@ -144,7 +190,11 @@ export const Chat = () => {
                     }`}
                   >
                     {message.user !== user && (
-                      <div className="text-xs font-medium mb-1 text-gray-500">
+                      <div
+                        className={`text-xs font-medium mb-1 ${
+                          isDark ? "text-gray-400" : "text-gray-500"
+                        }`}
+                      >
                         {message.user}
                       </div>
                     )}
@@ -153,7 +203,9 @@ export const Chat = () => {
                       className={`text-xs mt-1 ${
                         message.user === user
                           ? "text-blue-100"
-                          : "text-gray-400"
+                          : isDark
+                            ? "text-gray-400"
+                            : "text-gray-400"
                       }`}
                     >
                       {new Date(message.timestamp).toLocaleTimeString()}
@@ -166,14 +218,18 @@ export const Chat = () => {
               ))}
             </AnimatePresence>
             <AnimatePresence>
-              <TypingIndicator users={otherTypingUsers} />
+              <TypingIndicator users={otherTypingUsers} isDark={isDark} />
             </AnimatePresence>
             <div ref={messagesEndRef} />
           </div>
         </div>
 
         {/* Input */}
-        <div className="bg-white border-t p-4">
+        <div
+          className={`border-t p-4 ${
+            isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+          }`}
+        >
           <div className="max-w-4xl mx-auto flex gap-2">
             <Input
               value={inputValue}
@@ -183,7 +239,11 @@ export const Chat = () => {
                 isOnline ? "Escribe tu mensaje..." : "Mensaje offline..."
               }
               disabled={!isConnected || !user}
-              className="flex-1"
+              className={`flex-1 ${
+                isDark
+                  ? "bg-gray-700 border-gray-600 text-white placeholder:text-gray-400"
+                  : ""
+              }`}
             />
             <Button
               onClick={handleSend}
