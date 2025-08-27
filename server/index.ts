@@ -13,9 +13,10 @@ interface TypingEvent {
   istyping: boolean;
 }
 
-interface UserJoinEvent {
-  type: "user_join";
+interface UserStatusEvent {
+  type: "userStatus";
   user: string;
+  isOnline: boolean;
 }
 
 interface UsersListEvent {
@@ -33,6 +34,8 @@ const broadcastUsersList = () => {
     users: users,
   };
 
+  console.log("Broadcasting users list:", users);
+
   wss.clients.forEach((client) => {
     if (client.readyState === client.OPEN) {
       client.send(JSON.stringify(usersListEvent));
@@ -47,20 +50,22 @@ wss.on("connection", (ws) => {
     try {
       const parsed = JSON.parse(data.toString());
 
-      if (parsed.type === "user_join") {
-        // Usuario se une al chat
-        const userJoinEvent = parsed as UserJoinEvent;
-        connectedUsers.set(ws, userJoinEvent.user);
-        console.log(`Usuario ${userJoinEvent.user} se unió`);
+      if (parsed.type === "userStatus" && parsed.user) {
+        // Usuario se une o cambia estado
+        connectedUsers.set(ws, parsed.user);
+        console.log(
+          `Usuario ${parsed.user} cambió estado: ${
+            parsed.isOnline ? "online" : "offline"
+          }`
+        );
+
+        // Enviar lista actualizada a todos
         broadcastUsersList();
       } else {
-        // Mensaje normal
-        const message: Message = parsed;
-
         // Relay del mensaje a todos los clientes conectados
         wss.clients.forEach((client) => {
           if (client.readyState === client.OPEN) {
-            client.send(JSON.stringify(message));
+            client.send(JSON.stringify(parsed));
           }
         });
       }
@@ -74,11 +79,14 @@ wss.on("connection", (ws) => {
     if (user) {
       console.log(`Usuario ${user} desconectado`);
       connectedUsers.delete(ws);
+
+      // Enviar lista actualizada después de remover usuario
       broadcastUsersList();
     }
+    console.log("Cliente desconectado");
   });
 });
 
 console.log("🚀 Servidor WebSocket ejecutándose en ws://localhost:8080");
 
-export type { Message, TypingEvent, UserJoinEvent, UsersListEvent };
+export type { Message, TypingEvent, UserStatusEvent, UsersListEvent };

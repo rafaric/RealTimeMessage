@@ -13,6 +13,19 @@ interface TypingEvent {
   user: string;
   isTyping: boolean;
 }
+interface UserStatusEvent {
+  type: "userStatus";
+  user: string;
+  isOnline: boolean;
+}
+interface ConnectedUser {
+  name: string;
+  isOnline: boolean;
+}
+interface UserDisconnectEvent {
+  type: "userDisconnect";
+  user: string;
+}
 
 interface ChatState {
   messages: Message[];
@@ -20,18 +33,18 @@ interface ChatState {
   isConnected: boolean;
   isOnline: boolean;
   typingUsers: string[];
+  connectedUsers: ConnectedUser[];
   ws: WebSocket | null;
   addMessage: (message: Message) => void;
   setUser: (user: string) => void;
   setConnected: (connected: boolean) => void;
+  setConnectedUsers: (users: string[]) => void;
   setOnline: (online: boolean) => void;
   setWebSocket: (ws: WebSocket | null) => void;
   sendMessage: (text: string) => void;
   sendTyping: (isTyping: boolean) => void;
   updateTyping: (user: string, isTyping: boolean) => void;
   logout: () => void;
-  connectedUsers: string[];
-  setConnectedUsers: (users: string[]) => void;
 }
 
 const loadMessages = (): Message[] => {
@@ -57,7 +70,7 @@ export const useChatStore = create<ChatState>()(
       ws: null,
       connectedUsers: [],
 
-      setConnectedUsers: (users) => set({ connectedUsers: users }),
+      setConnected: (connected) => set({ isConnected: connected }),
 
       addMessage: (message) => {
         set((state) => {
@@ -69,8 +82,26 @@ export const useChatStore = create<ChatState>()(
 
       setUser: (user) => set({ user }),
 
-      setConnected: (connected) => set({ isConnected: connected }),
-      setOnline: (online) => set({ isOnline: online }),
+      setConnectedUsers: (users: string[]) => {
+        const connectedUsers = users.map((user) => ({
+          name: user,
+          isOnline: true,
+        }));
+        set({ connectedUsers });
+      },
+
+      setOnline: (online) => {
+        set({ isOnline: online });
+        const { ws, user } = get();
+        if (ws && user) {
+          const statusEvent: UserStatusEvent = {
+            type: "userStatus",
+            user,
+            isOnline: online,
+          };
+          ws.send(JSON.stringify(statusEvent));
+        }
+      },
 
       setWebSocket: (ws) => set({ ws }),
 
@@ -110,14 +141,27 @@ export const useChatStore = create<ChatState>()(
           };
         });
       },
+
       logout: () => {
         const { ws } = get();
         if (ws) ws.close();
-        set({ user: "", isConnected: false, isOnline: false, ws: null });
+        set({
+          user: "",
+          isConnected: false,
+          isOnline: false,
+          ws: null,
+          connectedUsers: [],
+        });
       },
     }),
     { name: "chat-user", partialize: (state) => ({ user: state.user }) }
   )
 );
 
-export type { Message, TypingEvent };
+export type {
+  Message,
+  TypingEvent,
+  UserStatusEvent,
+  ConnectedUser,
+  UserDisconnectEvent,
+};
